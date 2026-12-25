@@ -276,7 +276,7 @@
       });
     });
     document.querySelectorAll("[data-lang]").forEach((b) => {
-      b.setAttribute("aria-pressed", String(b.dataset.lang === current));
+      b.setAttribute("aria-checked", String(b.dataset.lang === current));
     });
   }
 

@@ -18,8 +18,11 @@ Then open http://127.0.0.1:4173. Add `?open` to skip the envelope, `?lang=ar` or
 | Connecting the Google Sheet for replies | `backend/README.md` |
 | Film, song, pictures | `assets/` |
 
-To swap a picture, replace the file in `assets/` and keep the same name
-(`hotel.jpg`, `dresscode.webp`, `film.mp4`, `song.mp3`).
+To swap a picture, replace the file in `assets/` and keep the same name (`hotel.webp`, `dresscode.webp`).
+
+`soundtrack.mp3` is the song with the film's sound effects mixed into its first 52.8 seconds, followed by the
+song alone (the part that loops). Phones cannot play a film's sound and a song together, so the film itself is silent.
+Changing the song or the film means rebuilding that file.
 
 ## Putting it online
 

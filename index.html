@@ -26,13 +26,17 @@
   <div class="backdrop backdrop--start" aria-hidden="true"></div>
   <div class="backdrop backdrop--end" aria-hidden="true"></div>
   <div class="stage" id="stage">
+   <div class="stage__lift">
+    <img class="ext ext--top" src="assets/ext-top.jpg" alt="" width="1080" height="460" aria-hidden="true">
+    <img class="ext ext--bottom" src="assets/ext-bottom.jpg" alt="" width="1080" height="620" aria-hidden="true">
     <div class="stage__zoom">
-      <video class="film" id="film" poster="assets/poster.jpg" playsinline webkit-playsinline preload="auto" aria-hidden="true" tabindex="-1">
+      <video class="film" id="film" poster="assets/poster.jpg" muted playsinline webkit-playsinline preload="auto" aria-hidden="true" tabindex="-1">
         <source src="assets/film.mp4" type="video/mp4">
       </video>
       <img class="plate" id="plate" src="assets/plate.jpg" alt="" decoding="async" aria-hidden="true">
     </div>
     <span class="seal-ring" aria-hidden="true"></span>
+   </div>
   </div>
   <div class="sky sky--dusk" id="dusk" aria-hidden="true"></div>
   <div class="sky sky--night" id="night" aria-hidden="true"></div>
@@ -42,23 +46,22 @@
 <!-- ───────── The sealed envelope ───────── -->
 <div class="gate" id="gate">
   <button class="gate__open" id="open" type="button" data-i18n-attr="aria-label:gate.aria" aria-label="Open the invitation"></button>
-  <nav class="langs langs--gate" data-i18n-attr="aria-label:ui.lang" aria-label="Language">
-    <button type="button" data-lang="en" lang="en">English</button>
-    <button type="button" data-lang="ar" lang="ar">العربية</button>
-    <button type="button" data-lang="sq" lang="sq">Shqip</button>
-  </nav>
   <p class="gate__hint" aria-hidden="true"><span data-i18n="gate.hint">Tap the seal to open</span></p>
   <button class="skip" id="skip" type="button" data-i18n="film.skip">Skip</button>
 </div>
 
 <!-- ───────── Persistent controls ───────── -->
-<header class="bar" id="bar">
-  <nav class="langs langs--bar" data-i18n-attr="aria-label:ui.lang" aria-label="Language">
-    <button type="button" data-lang="en" lang="en">EN</button>
-    <button type="button" data-lang="ar" lang="ar">ع</button>
-    <button type="button" data-lang="sq" lang="sq">SQ</button>
-  </nav>
-</header>
+<div class="lang" id="lang" dir="ltr">
+  <button class="lang__btn" id="lang-btn" type="button" aria-haspopup="true" aria-expanded="false" data-i18n-attr="aria-label:ui.lang" aria-label="Language">
+    <span id="lang-flag"></span><span id="lang-code">EN</span>
+    <svg class="lang__chev" viewBox="0 0 10 10" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5"/></svg>
+  </button>
+  <div class="lang__menu" role="menu">
+    <button type="button" role="menuitemradio" data-lang="en" lang="en" aria-checked="true"></button>
+    <button type="button" role="menuitemradio" data-lang="ar" lang="ar" aria-checked="false"></button>
+    <button type="button" role="menuitemradio" data-lang="sq" lang="sq" aria-checked="false"></button>
+  </div>
+</div>
 
 <!-- music on / off, at the bottom of the screen -->
 <button class="sound" id="sound" type="button" aria-pressed="true" data-i18n-attr="aria-label:ui.sound" aria-label="Music">
@@ -266,7 +269,7 @@
 
 <canvas class="sparks" id="sparks" aria-hidden="true"></canvas>
 
-<audio id="song" src="assets/song.mp3" loop preload="auto"></audio>
+<audio id="song" src="assets/soundtrack.mp3" preload="auto"></audio>
 
 <script src="js/config.js"></script>
 <script src="js/i18n.js"></script>

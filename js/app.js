@@ -9,7 +9,7 @@
   const params = new URLSearchParams(location.search);
 
   const film = $("#film"), song = $("#song"), stage = $("#stage");
-  const hero = $("#hero"), bar = $("#bar"), soundBtn = $("#sound");
+  const hero = $("#hero"), soundBtn = $("#sound");
   const duskEl = $("#dusk"), nightEl = $("#night");
 
   let state = "sealed";
@@ -20,29 +20,36 @@
   /* ───────────── Opening: seal, film, arrival ───────────── */
 
   function sealPoint() {
-    const r = stage.getBoundingClientRect();
-    return { x: r.left + r.width * 0.517, y: r.top + r.height * 0.531 };
+    const r = $(".seal-ring").getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+
+  // On screens taller than the film the stage is shorter than the screen. While sealed,
+  // raise it so the seal sits just above the middle of what is visible.
+  const scene = $("#scene");
+  function placeStage() {
+    const gap = Math.max(0, scene.clientHeight - stage.offsetHeight);
+    const top = clamp(Math.round(window.innerHeight * 0.49 - stage.offsetHeight * 0.531), 0, gap);
+    stage.style.setProperty("--lift", (top - gap) + "px");
   }
 
   function open() {
     if (state !== "sealed") return;
+    if (langBox.classList.contains("open")) { toggleLangMenu(false); return; }   // that tap only closed the menu
+    const p = sealPoint();                       // read before the ring is hidden
     state = "playing"; body.dataset.state = "playing";
-    song.muted = film.muted = !soundOn;
-    try { song.volume = 0.9; } catch (e) { /* iOS keeps volume fixed */ }
-    song.play().catch(() => {});
 
-    const p = sealPoint();
+    song.muted = !soundOn;
+    if (reduce) dropEffects();                   // no film will play, so no film sounds either
+    playSong();                                  // first thing in the tap, so phones allow it
+
     Dust.burst(p.x, p.y, 34, { speed: 210, life: 1.8, gravity: 60 });
 
     if (reduce) { arrive(true); return; }
 
+    film.muted = true;                           // its sounds live in the soundtrack
     const started = film.play();
-    if (started && started.catch) {
-      started.catch(() => {
-        film.muted = true;                      // some browsers only allow silent playback
-        film.play().catch(() => arrive(true));
-      });
-    }
+    if (started && started.catch) started.catch(() => arrive(true));
     requestAnimationFrame(watch);
     // If the film cannot start (very slow connection), carry on without it.
     setTimeout(() => { if (state === "playing" && film.currentTime < 0.2) arrive(true); }, 9000);
@@ -58,7 +65,10 @@
     if (state === "open") return;
     state = "open"; body.dataset.state = "open";
     html.classList.remove("locked");
-    if (skipped) { try { film.pause(); } catch (e) { /* not started */ } }
+    if (skipped) {
+      try { film.pause(); } catch (e) { /* not started */ }
+      dropEffects();                             // film skipped: music only
+    }
     measure(); update();
 
     const delay = skipped ? 600 : 250;
@@ -67,7 +77,6 @@
       sparkleLine($(".hero__l1 span"), 1500);
       setTimeout(() => sparkleLine($(".hero__l2 span"), 1400), 1250);
     }, delay);
-    setTimeout(() => bar.classList.add("show"), delay + 2300);
     loadWishes();
   }
 
@@ -79,7 +88,14 @@
     Dust.trail(rtl ? r.right : r.left, y, rtl ? r.left : r.right, y, ms);
   }
 
-  const filmFailed = () => { if (state === "playing") arrive(true); };
+  const filmFailed = () => {
+    if (film.getAttribute("src")) {              // the in-memory copy was refused: stream the file instead
+      film.removeAttribute("src"); film.load();
+      if (state === "playing") film.play().catch(() => arrive(true));
+      return;
+    }
+    if (state === "playing") arrive(true);
+  };
   film.addEventListener("error", filmFailed);
   const src = $("source", film);
   if (src) src.addEventListener("error", filmFailed);
@@ -91,11 +107,69 @@
 
   /* ───────────── Music ───────────── */
 
+  // One audio file carries all the sound, because phones (iPhone above all) refuse to play
+  // a film's sound and a song at the same moment: starting one silences the other.
+  //   0 .. HALF     the song with the film's sound effects mixed in
+  //   HALF .. end   the song alone; this half repeats for as long as the page is open
+  const HALF = 52.8;
+  let effectsDone = false;
+
+  function seekSong(to) {
+    try { song.currentTime = to; } catch (e) { /* not loaded yet */ }
+    if (song.readyState < 1) {
+      song.addEventListener("loadedmetadata", () => { try { song.currentTime = to; } catch (e) { /* ignore */ } }, { once: true });
+    }
+  }
+  // Jump to the same moment in the half without the film's sounds.
+  function dropEffects() {
+    if (effectsDone) return;
+    effectsDone = true;
+    const at = song.currentTime || 0;
+    if (at < HALF) seekSong(at + HALF);
+  }
+  song.addEventListener("ended", () => {
+    effectsDone = true;
+    seekSong(HALF);
+    if (state !== "sealed" && !document.hidden) song.play().catch(() => {});
+  });
+
+  function playSong() {
+    const p = song.play();
+    if (p && p.catch) {
+      p.catch(() => {                              // refused: begin on the guest's next touch instead
+        document.addEventListener("pointerdown", () => { if (song.paused) song.play().catch(() => {}); }, { once: true });
+      });
+    }
+  }
+
+  // Phones load no audio or video ahead of time, so both used to start late.
+  // Fetch them while the envelope is still sealed and play them from memory at the tap.
+  const SOUNDTRACK = song.getAttribute("src");
+  const FILM = src ? src.getAttribute("src") : "";
+  function toMemory(url, type) {
+    if (!window.fetch || !window.URL || !url) return Promise.resolve(null);
+    return fetch(url)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(url + " " + r.status))))
+      .then((buf) => URL.createObjectURL(new Blob([buf], { type })))
+      .catch(() => null);
+  }
+  const saveData = Boolean(navigator.connection && navigator.connection.saveData);
+  toMemory(SOUNDTRACK, "audio/mpeg").then((u) => { if (u && state === "sealed") song.src = u; });
+  if (!saveData && !reduce) toMemory(FILM, "video/mp4").then((u) => { if (u && state === "sealed") film.src = u; });
+
+  song.addEventListener("error", () => {           // in-memory copy refused: go back to the file
+    if (!song.src.startsWith("blob:")) return;
+    const at = song.currentTime || 0;
+    song.src = SOUNDTRACK;
+    if (at) seekSong(at);
+    if (state !== "sealed") playSong();
+  });
+
   soundBtn.addEventListener("click", () => {
     soundOn = !soundOn;
-    song.muted = film.muted = !soundOn;
+    song.muted = !soundOn;
     soundBtn.setAttribute("aria-pressed", String(soundOn));
-    if (soundOn && song.paused && state !== "sealed") song.play().catch(() => {});
+    if (soundOn && song.paused && state !== "sealed") playSong();
   });
 
   document.addEventListener("visibilitychange", () => {
@@ -103,7 +177,7 @@
       song.pause();
       if (state === "playing") film.pause();
     } else if (state !== "sealed") {
-      if (soundOn) song.play().catch(() => {});
+      song.play().catch(() => {});
       if (state === "playing") film.play().catch(() => {});
     }
   });
@@ -112,20 +186,17 @@
 
   const m = { vh: window.innerHeight, count: 0, dress: 0 };
   function measure() {
+    if (state === "sealed") placeStage();
     m.vh = window.innerHeight;
     m.count = $("#countdown").offsetTop;
     m.dress = $("#dress").offsetTop;
   }
 
-  let ticking = false, lastY = 0, lastCue = 1;
+  let ticking = false, lastCue = 1;
   function update() {
     ticking = false;
     const y = window.scrollY, vh = m.vh;
 
-    // the bar steps aside while reading down, and returns on the way up
-    if (y > vh * 0.5 && y > lastY + 4) bar.classList.add("away");
-    else if (y < lastY - 4 || y <= vh * 0.5) bar.classList.remove("away");
-    lastY = y;
     // the swipe cue and its shade fade as soon as the guest starts moving
     const cueV = clamp(1 - y / (vh * 0.28));
     if (cueV !== lastCue) {
@@ -421,9 +492,34 @@
     el.addEventListener("blur", () => { if (el.value.trim()) mark(el, document.getElementById(id + "-err"), false); });
   });
 
-  /* ───────────── Language ───────────── */
+  /* ───────────── Language menu ───────────── */
+
+  const FLAGS = {
+    en: '<svg class="flag" viewBox="0 0 60 40" aria-hidden="true"><rect width="60" height="40" fill="#1f3a7a"/><path d="M0 0l60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0l60 40M60 0L0 40" stroke="#c8102e" stroke-width="3"/><path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="13"/><path d="M30 0v40M0 20h60" stroke="#c8102e" stroke-width="7"/></svg>',
+    ar: '<span class="flag flag--ar" aria-hidden="true">ع</span>',
+    sq: '<svg class="flag" viewBox="0 0 60 40" aria-hidden="true"><rect width="60" height="40" fill="#d81e24"/><path fill="#161212" d="M30 9l-2.500-2.500L24 8l2.500 2.500L25 13l-8-3 3 4.500-7-.5 5 4.500-4.500 2L21 22l-3 4 6.500-1L26 30l4 4 4-4 1.500-5 6.500 1-3-4 7.500-1.500-4.500-2 5-4.500-7 .5 3-4.500-8 3-1.500-2.500L36 8l-3.500-1.500z"/></svg>',
+  };
+  const langBox = $("#lang"), langBtn = $("#lang-btn");
+
+  function toggleLangMenu(force) {
+    const openNow = langBox.classList.toggle("open", force);
+    langBtn.setAttribute("aria-expanded", String(openNow));
+  }
+  function paintLang() {
+    $("#lang-flag").innerHTML = FLAGS[I18N.lang];
+    $("#lang-code").textContent = I18N.lang.toUpperCase();
+  }
+  $$(".lang__menu button").forEach((b) => {
+    b.innerHTML = FLAGS[b.dataset.lang] + "<span>" + b.dataset.lang.toUpperCase() + "</span>";
+    b.addEventListener("click", () => toggleLangMenu(false));
+  });
+  langBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleLangMenu(); });
+  document.addEventListener("click", (e) => { if (!langBox.contains(e.target)) toggleLangMenu(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") toggleLangMenu(false); });
+  paintLang();
 
   document.addEventListener("langchange", () => {
+    paintLang();
     renderThanks();
     requestAnimationFrame(remeasure);
   });
@@ -435,7 +531,7 @@
 
   // ?open skips the envelope (handy when sharing a direct link to the details).
   if (params.has("open")) {
-    soundOn = false; song.muted = film.muted = true;
+    soundOn = false; song.muted = true;
     soundBtn.setAttribute("aria-pressed", "false");
     arrive(true);
   }
