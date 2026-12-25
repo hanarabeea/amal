@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" class="locked">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gjuliano &amp; Amal · 14.08.2027</title>
+<meta name="description" content="You are invited to the wedding of Gjuliano and Amal. Saturday 14 August 2027, Hotel Freskia, Skenderaj, Kosovo.">
+<meta name="theme-color" content="#b9aca6">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Gjuliano &amp; Amal · 14.08.2027">
+<meta property="og:description" content="You are invited. Open the envelope.">
+<meta property="og:image" content="assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/touch-icon.png">
+<link rel="preload" as="image" href="assets/poster.jpg" fetchpriority="high">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@400;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Pinyon+Script&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-state="sealed">
+
+<!-- ───────── The scene: film, then the same sky turning to night ───────── -->
+<div class="scene" id="scene">
+  <div class="backdrop backdrop--start" aria-hidden="true"></div>
+  <div class="backdrop backdrop--end" aria-hidden="true"></div>
+  <div class="stage" id="stage">
+    <div class="stage__zoom">
+      <video class="film" id="film" poster="assets/poster.jpg" playsinline webkit-playsinline preload="auto" aria-hidden="true" tabindex="-1">
+        <source src="assets/film.mp4" type="video/mp4">
+      </video>
+      <img class="plate" id="plate" src="assets/plate.jpg" alt="" decoding="async" aria-hidden="true">
+    </div>
+    <span class="seal-ring" aria-hidden="true"></span>
+  </div>
+  <div class="sky sky--dusk" id="dusk" aria-hidden="true"></div>
+  <div class="sky sky--night" id="night" aria-hidden="true"></div>
+  <canvas class="dust" id="dust" aria-hidden="true"></canvas>
+</div>
+
+<!-- ───────── The sealed envelope ───────── -->
+<div class="gate" id="gate">
+  <button class="gate__open" id="open" type="button" data-i18n-attr="aria-label:gate.aria" aria-label="Open the invitation"></button>
+  <nav class="langs langs--gate" data-i18n-attr="aria-label:ui.lang" aria-label="Language">
+    <button type="button" data-lang="en" lang="en">English</button>
+    <button type="button" data-lang="ar" lang="ar">العربية</button>
+    <button type="button" data-lang="sq" lang="sq">Shqip</button>
+  </nav>
+  <p class="gate__hint" aria-hidden="true"><span data-i18n="gate.hint">Tap the seal to open</span></p>
+  <button class="skip" id="skip" type="button" data-i18n="film.skip">Skip</button>
+</div>
+
+<!-- ───────── Persistent controls ───────── -->
+<header class="bar" id="bar">
+  <nav class="langs langs--bar" data-i18n-attr="aria-label:ui.lang" aria-label="Language">
+    <button type="button" data-lang="en" lang="en">EN</button>
+    <button type="button" data-lang="ar" lang="ar">ع</button>
+    <button type="button" data-lang="sq" lang="sq">SQ</button>
+  </nav>
+</header>
+
+<!-- music on / off, at the bottom of the screen -->
+<button class="sound" id="sound" type="button" aria-pressed="true" data-i18n-attr="aria-label:ui.sound" aria-label="Music">
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 17.5V5.8l10-2v11.7"/><ellipse cx="6.4" cy="17.6" rx="2.6" ry="2.1"/><ellipse cx="16.4" cy="15.6" rx="2.6" ry="2.1"/>
+    <path class="sound__off" d="M3.5 3.5l17 17"/>
+  </svg>
+</button>
+
+<main id="main">
+
+  <!-- The end of the film, set live so it speaks every language -->
+  <section class="hero" id="hero">
+    <div class="hero__text">
+      <h1 class="hero__l1"><span data-i18n="hero.l1">You are invited!</span></h1>
+      <p class="hero__l2"><span data-i18n="hero.l2">We are getting married in Kosovo.</span></p>
+    </div>
+    <a class="hero__cue" href="#invitation">
+      <span data-i18n="hero.cue">Swipe down</span>
+      <svg viewBox="0 0 24 20" width="24" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l7 6 7-6M5 10l7 6 7-6"/></svg>
+    </a>
+  </section>
+
+  <!-- The invitation -->
+  <section class="sec sec--invite" id="invitation" aria-labelledby="names">
+    <article class="card card--invite reveal">
+      <img class="card__seal" src="assets/seal.webp" alt="" width="392" height="392" loading="lazy">
+      <p class="label reveal" style="--i:1" data-i18n="inv.pre">Together with their families</p>
+      <h2 class="names reveal" id="names" style="--i:2">
+        <span class="names__n" data-i18n="inv.n1">Gjuliano</span>
+        <span class="names__amp" data-i18n="inv.amp">&amp;</span>
+        <span class="names__n" data-i18n="inv.n2">Amal</span>
+      </h2>
+      <p class="label reveal" style="--i:3" data-i18n="inv.post">request the honour of your presence at their wedding celebration</p>
+      <div class="orn reveal" style="--i:4" aria-hidden="true"><i></i></div>
+      <div class="when reveal" style="--i:5">
+        <p class="label" data-i18n="inv.day">Saturday</p>
+        <p class="when__date"><time datetime="2027-08-14T18:00+02:00">14<i>.</i>08<i>.</i>2027</time></p>
+        <p class="label" data-i18n="inv.time">at 18:00</p>
+      </div>
+      <div class="orn reveal" style="--i:6" aria-hidden="true"><i></i></div>
+      <p class="where reveal" style="--i:7">
+        <span class="where__name" data-i18n="inv.place">Hotel Freskia</span>
+        <span class="where__city" data-i18n="inv.city">Skenderaj, Kosovo</span>
+      </p>
+    </article>
+  </section>
+
+  <!-- Countdown -->
+  <section class="sec sec--count on-sky" id="countdown" aria-labelledby="count-title">
+    <h2 class="label label--sky reveal" id="count-title" data-i18n="count.title">Until we celebrate</h2>
+    <div class="count reveal" style="--i:1" id="count" role="timer" aria-live="off">
+      <div class="count__u"><span class="count__n" data-u="d">000</span><span class="count__l" data-i18n="count.d">Days</span></div>
+      <div class="count__u"><span class="count__n" data-u="h">00</span><span class="count__l" data-i18n="count.h">Hours</span></div>
+      <div class="count__u"><span class="count__n" data-u="m">00</span><span class="count__l" data-i18n="count.m">Minutes</span></div>
+      <div class="count__u"><span class="count__n" data-u="s">00</span><span class="count__l" data-i18n="count.s">Seconds</span></div>
+    </div>
+    <p class="count__done" id="count-done" hidden data-i18n="count.done">Today we celebrate</p>
+  </section>
+
+  <!-- Venue -->
+  <section class="sec sec--venue on-sky" id="venue" aria-labelledby="venue-title">
+    <p class="label label--sky reveal" data-i18n="venue.label">The venue</p>
+    <h2 class="venue__name reveal" id="venue-title" style="--i:1" data-i18n="inv.place">Hotel Freskia</h2>
+    <p class="lead reveal" style="--i:1" data-i18n="venue.p1">Hotel Freskia will be the setting for our celebration.</p>
+    <p class="lead lead--soft reveal" style="--i:2" data-i18n="venue.p2">We recommend arriving a little early to settle in and enjoy the surroundings before the celebration begins.</p>
+    <p class="gift reveal" style="--i:3"><span data-i18n="venue.gift">It is our pleasure to host you: your stay at the hotel is our gift to you.</span></p>
+    <figure class="hotel reveal" style="--i:2">
+      <img id="hotel-img" src="assets/hotel.webp" width="1206" height="762" loading="lazy" decoding="async" data-i18n-attr="alt:venue.alt" alt="Hotel Freskia at dusk, with its fountain courtyard and white roses">
+    </figure>
+    <p class="addr reveal" dir="ltr">Skënderbeu, Skenderaj 41000, Kosovo</p>
+    <a class="btn btn--sky reveal" style="--i:1" href="https://maps.app.goo.gl/ULe23XxVrEMuBfcS8?g_st=ic" target="_blank" rel="noopener"><span data-i18n="venue.cta">Get directions</span></a>
+  </section>
+
+  <!-- Dress code -->
+  <section class="sec sec--dress" id="dress" aria-labelledby="dress-title">
+    <div class="chandelier" id="chandelier" aria-hidden="true"><canvas></canvas></div>
+    <article class="card card--dress reveal">
+      <h2 class="script reveal" id="dress-title" style="--i:1" data-i18n="dress.title">Dress Code</h2>
+      <div class="orn reveal" style="--i:2" aria-hidden="true"><i></i></div>
+      <img class="figures reveal" style="--i:3" src="assets/dresscode.webp" width="1404" height="628" loading="lazy" decoding="async" data-i18n-attr="alt:dress.alt" alt="Guests in black tuxedos and satin evening gowns">
+      <p class="quote reveal" style="--i:4" data-i18n="dress.line">Your best outfit, your best moves, your best excuse to celebrate.</p>
+    </article>
+  </section>
+
+  <!-- RSVP -->
+  <section class="sec sec--rsvp" id="rsvp" aria-labelledby="rsvp-title">
+    <article class="card card--rsvp reveal">
+      <p class="label" data-i18n="rsvp.label">Kindly reply</p>
+      <h2 class="script" id="rsvp-title" data-i18n="rsvp.title">Will you join us?</h2>
+      <div class="orn" aria-hidden="true"><i></i></div>
+
+      <form class="form" id="rsvp-form" novalidate>
+        <div class="field">
+          <label for="r-name" data-i18n="rsvp.name">Full name</label>
+          <input id="r-name" name="name" type="text" autocomplete="name" maxlength="80" required aria-describedby="r-name-err">
+          <p class="err" id="r-name-err" hidden data-i18n="rsvp.err.name">Please tell us your name.</p>
+        </div>
+
+        <fieldset class="field choice" aria-describedby="r-att-err">
+          <legend data-i18n="rsvp.attend">Your answer</legend>
+          <label class="opt">
+            <input type="radio" name="attending" value="yes" required>
+            <span class="opt__box"><span class="opt__mark" aria-hidden="true"></span><span data-i18n="rsvp.yes">Joyfully accepts</span></span>
+          </label>
+          <label class="opt">
+            <input type="radio" name="attending" value="no">
+            <span class="opt__box"><span class="opt__mark" aria-hidden="true"></span><span data-i18n="rsvp.no">Regretfully declines</span></span>
+          </label>
+          <p class="err" id="r-att-err" hidden data-i18n="rsvp.err.attend">Please choose an answer.</p>
+        </fieldset>
+
+        <div class="field field--guests" id="guests-field" hidden>
+          <label for="r-guests" data-i18n="rsvp.guests">Number of guests, including you</label>
+          <div class="stepper">
+            <button type="button" class="stepper__b" data-step="-1" data-i18n-attr="aria-label:rsvp.less" aria-label="One guest fewer">−</button>
+            <input id="r-guests" name="guests" type="number" inputmode="numeric" min="1" max="10" value="1">
+            <button type="button" class="stepper__b" data-step="1" data-i18n-attr="aria-label:rsvp.more" aria-label="One guest more">+</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="r-note" data-i18n="rsvp.note">A note for the couple (optional)</label>
+          <textarea id="r-note" name="note" rows="2" maxlength="500"></textarea>
+        </div>
+
+        <div class="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+
+        <p class="err err--form" id="rsvp-err" role="alert" hidden data-i18n="rsvp.err.net">We could not send your reply. Please check your connection and try again.</p>
+        <button class="btn btn--ink" type="submit"><span data-i18n="rsvp.send">Send reply</span></button>
+      </form>
+
+      <div class="thanks" id="rsvp-thanks" hidden role="status">
+        <img class="thanks__seal" src="assets/seal.webp" alt="" width="392" height="392">
+        <p class="script thanks__title" id="rsvp-thanks-title"></p>
+        <p class="thanks__body" id="rsvp-thanks-body"></p>
+        <button class="link" type="button" id="rsvp-change" data-i18n="rsvp.change">Change my reply</button>
+      </div>
+    </article>
+  </section>
+
+  <!-- Guest book -->
+  <section class="sec sec--wishes on-sky" id="wishes" aria-labelledby="wish-title">
+    <p class="label label--sky reveal" data-i18n="wish.label">Guest book</p>
+    <h2 class="script script--sky reveal" id="wish-title" style="--i:1" data-i18n="wish.title">Leave a wish</h2>
+    <p class="lead lead--soft reveal" style="--i:2" data-i18n="wish.intro">A few words for Gjuliano and Amal.</p>
+
+    <form class="form form--sky reveal" id="wish-form" style="--i:3" novalidate>
+      <div class="field">
+        <label for="w-name" data-i18n="wish.name">Your name</label>
+        <input id="w-name" name="name" type="text" autocomplete="name" maxlength="60" required aria-describedby="w-name-err">
+        <p class="err" id="w-name-err" hidden data-i18n="wish.err.name">Please add your name.</p>
+      </div>
+      <div class="modes" role="group" data-i18n-attr="aria-label:wish.mode" aria-label="How to leave your wish">
+        <button type="button" class="modes__b" data-mode="write" aria-pressed="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.2-4.6L16.6 4a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8 4 20z"/><path d="M14.5 6.2l3.3 3.3"/></svg>
+          <span data-i18n="wish.mode.write">Write</span>
+        </button>
+        <button type="button" class="modes__b" data-mode="draw" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c2.5-6 5-8.5 6.6-7.4 2 1.4-2.6 6.6-.4 7.8 2.4 1.3 4.6-7.6 7.4-6.6 2 .7-.6 4.6 1 5.6.9.5 2-.2 3.4-1.6"/></svg>
+          <span data-i18n="wish.mode.draw">Draw</span>
+        </button>
+      </div>
+
+      <div class="field" id="wish-write">
+        <label for="w-msg" data-i18n="wish.msg">Your message</label>
+        <textarea id="w-msg" name="message" rows="3" maxlength="400" aria-describedby="w-msg-err"></textarea>
+        <p class="err" id="w-msg-err" hidden data-i18n="wish.err.msg">Please write a few words.</p>
+      </div>
+
+      <div class="field" id="wish-draw" hidden>
+        <span class="field__label" id="pad-label" data-i18n="wish.draw.label">Your drawing</span>
+        <div class="pad">
+          <canvas id="pad" role="img" aria-labelledby="pad-label"></canvas>
+          <p class="pad__hint" aria-hidden="true" data-i18n="wish.draw.hint">Draw or write with your finger</p>
+        </div>
+        <div class="pad__tools">
+          <button type="button" class="link link--sky" id="pad-undo" data-i18n="wish.draw.undo">Undo</button>
+          <button type="button" class="link link--sky" id="pad-clear" data-i18n="wish.draw.clear">Clear</button>
+        </div>
+        <p class="err" id="w-draw-err" hidden data-i18n="wish.err.draw">Please draw something first.</p>
+      </div>
+      <div class="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+      <p class="err err--form" id="wish-err" role="alert" hidden data-i18n="wish.err.net">We could not send your wish. Please try again.</p>
+      <button class="btn btn--sky" type="submit"><span data-i18n="wish.send">Send wish</span></button>
+      <p class="ok" id="wish-ok" role="status" hidden data-i18n="wish.thanks">Thank you. Your wish has been added.</p>
+    </form>
+
+    <ol class="wishes" id="wish-list" aria-live="polite"></ol>
+    <p class="wishes__empty" id="wish-empty" hidden data-i18n="wish.empty">Be the first to leave a wish.</p>
+    <button class="link link--sky" type="button" id="wish-more" hidden data-i18n="wish.more">Show more wishes</button>
+  </section>
+
+  <footer class="foot on-sky">
+    <img class="foot__seal reveal" src="assets/seal.webp" alt="" width="392" height="392" loading="lazy">
+    <p class="label label--sky reveal" style="--i:1" data-i18n="foot.love">With love</p>
+    <p class="names names--foot reveal" style="--i:2">
+      <span class="names__n" data-i18n="inv.n1">Gjuliano</span>
+      <span class="names__amp" data-i18n="inv.amp">&amp;</span>
+      <span class="names__n" data-i18n="inv.n2">Amal</span>
+    </p>
+    <p class="foot__date reveal" style="--i:3">14<i>.</i>08<i>.</i>2027</p>
+  </footer>
+</main>
+
+<canvas class="sparks" id="sparks" aria-hidden="true"></canvas>
+
+<audio id="song" src="assets/song.mp3" loop preload="auto"></audio>
+
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/store.js"></script>
+<script src="js/dust.js"></script>
+<script src="js/chandelier.js"></script>
+<script src="js/pad.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
