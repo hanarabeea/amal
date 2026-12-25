@@ -33,27 +33,36 @@
     stage.style.setProperty("--lift", (top - gap) + "px");
   }
 
+  // sealed -> opening (tapped, film on its way) -> playing (film is on screen) -> open (the page)
   function open() {
     if (state !== "sealed") return;
-    if (langBox.classList.contains("open")) { toggleLangMenu(false); return; }   // that tap only closed the menu
-    const p = sealPoint();                       // read before the ring is hidden
-    state = "playing"; body.dataset.state = "playing";
+    if (langBox && langBox.classList.contains("open")) { toggleLangMenu(false); return; }   // that tap only closed the menu
+    let p = null;
+    try { p = sealPoint(); } catch (e) { /* decoration only */ }
+    state = "opening"; body.dataset.state = "opening";
 
     song.muted = !soundOn;
     if (reduce) dropEffects();                   // no film will play, so no film sounds either
     playSong();                                  // first thing in the tap, so phones allow it
 
-    Dust.burst(p.x, p.y, 34, { speed: 210, life: 1.8, gravity: 60 });
+    try { if (p) Dust.burst(p.x, p.y, 34, { speed: 210, life: 1.8, gravity: 60 }); } catch (e) { /* decoration only */ }
 
     if (reduce) { arrive(true); return; }
 
     film.muted = true;                           // its sounds live in the soundtrack
     const started = film.play();
-    if (started && started.catch) started.catch(() => arrive(true));
-    requestAnimationFrame(watch);
-    // If the film cannot start (very slow connection), carry on without it.
-    setTimeout(() => { if (state === "playing" && film.currentTime < 0.2) arrive(true); }, 9000);
+    if (started && started.catch) started.catch(() => { if (state === "opening") arrive(true); });
+    // The envelope stays as it is until the film is really moving. Only a long silence gives up on it.
+    setTimeout(() => { if (state === "opening") arrive(true); }, 25000);
   }
+
+  function filmRolling() {
+    if (state !== "opening" || film.currentTime <= 0) return;
+    state = "playing"; body.dataset.state = "playing";
+    requestAnimationFrame(watch);
+  }
+  film.addEventListener("playing", () => requestAnimationFrame(filmRolling));
+  film.addEventListener("timeupdate", filmRolling);
 
   function watch() {
     if (state !== "playing") return;
@@ -88,14 +97,7 @@
     Dust.trail(rtl ? r.right : r.left, y, rtl ? r.left : r.right, y, ms);
   }
 
-  const filmFailed = () => {
-    if (film.getAttribute("src")) {              // the in-memory copy was refused: stream the file instead
-      film.removeAttribute("src"); film.load();
-      if (state === "playing") film.play().catch(() => arrive(true));
-      return;
-    }
-    if (state === "playing") arrive(true);
-  };
+  const filmFailed = () => { if (state === "opening" || state === "playing") arrive(true); };
   film.addEventListener("error", filmFailed);
   const src = $("source", film);
   if (src) src.addEventListener("error", filmFailed);
@@ -103,7 +105,7 @@
 
   $("#open").addEventListener("click", open);
   $("#skip").addEventListener("click", () => arrive(true));
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && state === "playing") arrive(true); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && (state === "opening" || state === "playing")) arrive(true); });
 
   /* ───────────── Music ───────────── */
 
@@ -133,37 +135,41 @@
     if (state !== "sealed" && !document.hidden) song.play().catch(() => {});
   });
 
-  function playSong() {
-    const p = song.play();
-    if (p && p.catch) {
-      p.catch(() => {                              // refused: begin on the guest's next touch instead
-        document.addEventListener("pointerdown", () => { if (song.paused) song.play().catch(() => {}); }, { once: true });
-      });
-    }
-  }
-
-  // Phones load no audio or video ahead of time, so both used to start late.
-  // Fetch them while the envelope is still sealed and play them from memory at the tap.
+  // Phones load no audio ahead of time, so the song used to come in late. Fetch it while the
+  // envelope is still sealed and play it from memory at the tap. (Only the song: the film is
+  // streamed, because fetching it twice at once is what made it start too late.)
   const SOUNDTRACK = song.getAttribute("src");
-  const FILM = src ? src.getAttribute("src") : "";
-  function toMemory(url, type) {
-    if (!window.fetch || !window.URL || !url) return Promise.resolve(null);
-    return fetch(url)
-      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(url + " " + r.status))))
-      .then((buf) => URL.createObjectURL(new Blob([buf], { type })))
-      .catch(() => null);
+  let songFetch = null;
+  if (window.fetch && window.URL && window.AbortController && SOUNDTRACK) {
+    songFetch = new AbortController();
+    fetch(SOUNDTRACK, { signal: songFetch.signal })
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error("soundtrack " + r.status))))
+      .then((buf) => {
+        songFetch = null;
+        if (state === "sealed") song.src = URL.createObjectURL(new Blob([buf], { type: "audio/mpeg" }));
+      })
+      .catch(() => { songFetch = null; });
   }
-  const saveData = Boolean(navigator.connection && navigator.connection.saveData);
-  toMemory(SOUNDTRACK, "audio/mpeg").then((u) => { if (u && state === "sealed") song.src = u; });
-  if (!saveData && !reduce) toMemory(FILM, "video/mp4").then((u) => { if (u && state === "sealed") film.src = u; });
-
-  song.addEventListener("error", () => {           // in-memory copy refused: go back to the file
+  function useSongFile() {                          // fall back to the plain file
     if (!song.src.startsWith("blob:")) return;
     const at = song.currentTime || 0;
     song.src = SOUNDTRACK;
     if (at) seekSong(at);
-    if (state !== "sealed") playSong();
-  });
+    if (state !== "sealed") song.play().catch(() => {});
+  }
+  song.addEventListener("error", useSongFile);
+
+  function playSong() {
+    if (songFetch) { songFetch.abort(); songFetch = null; }   // not ready in time: stream it, once
+    const p = song.play();
+    if (p && p.catch) {
+      p.catch(() => {                               // refused: begin on the guest's next touch instead
+        document.addEventListener("pointerdown", () => { if (song.paused) song.play().catch(() => {}); }, { once: true });
+      });
+    }
+    // if the in-memory copy has not moved after a moment, use the file
+    setTimeout(() => { if (!song.paused && song.currentTime < 0.05) useSongFile(); }, 1800);
+  }
 
   soundBtn.addEventListener("click", () => {
     soundOn = !soundOn;
@@ -173,12 +179,13 @@
   });
 
   document.addEventListener("visibilitychange", () => {
+    const filmOn = state === "opening" || state === "playing";
     if (document.hidden) {
       song.pause();
-      if (state === "playing") film.pause();
+      if (filmOn) film.pause();
     } else if (state !== "sealed") {
       song.play().catch(() => {});
-      if (state === "playing") film.play().catch(() => {});
+      if (filmOn) film.play().catch(() => {});
     }
   });
 
@@ -502,21 +509,25 @@
   const langBox = $("#lang"), langBtn = $("#lang-btn");
 
   function toggleLangMenu(force) {
+    if (!langBox || !langBtn) return;
     const openNow = langBox.classList.toggle("open", force);
     langBtn.setAttribute("aria-expanded", String(openNow));
   }
   function paintLang() {
+    if (!langBox) return;
     $("#lang-flag").innerHTML = FLAGS[I18N.lang];
     $("#lang-code").textContent = I18N.lang.toUpperCase();
   }
-  $$(".lang__menu button").forEach((b) => {
-    b.innerHTML = FLAGS[b.dataset.lang] + "<span>" + b.dataset.lang.toUpperCase() + "</span>";
-    b.addEventListener("click", () => toggleLangMenu(false));
-  });
-  langBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleLangMenu(); });
-  document.addEventListener("click", (e) => { if (!langBox.contains(e.target)) toggleLangMenu(false); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") toggleLangMenu(false); });
-  paintLang();
+  if (langBox && langBtn) {
+    $$(".lang__menu button").forEach((b) => {
+      b.innerHTML = FLAGS[b.dataset.lang] + "<span>" + b.dataset.lang.toUpperCase() + "</span>";
+      b.addEventListener("click", () => toggleLangMenu(false));
+    });
+    langBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleLangMenu(); });
+    document.addEventListener("click", (e) => { if (!langBox.contains(e.target)) toggleLangMenu(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") toggleLangMenu(false); });
+    paintLang();
+  }
 
   document.addEventListener("langchange", () => {
     paintLang();

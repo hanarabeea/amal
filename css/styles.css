@@ -75,7 +75,7 @@ button { font: inherit; color: inherit; }
 }
 .backdrop--start { background-image: url(../assets/backdrop-start.jpg); }
 .backdrop--end { background-image: url(../assets/backdrop-end.jpg); opacity: 0; }
-body:not([data-state="sealed"]) .backdrop--end { opacity: 1; transition-delay: 2.4s; }
+body[data-state="playing"] .backdrop--end, body[data-state="open"] .backdrop--end { opacity: 1; transition-delay: 2.4s; }
 body[data-state="open"] .backdrop--end { transition-delay: 0s; }
 
 /* The film is never cropped: it fits the screen's width on phones (which are taller than the film)
@@ -99,7 +99,7 @@ body[data-state="open"] .stage__lift { transform: none; transition: transform 1.
 .ext { position: absolute; left: 0; display: block; width: 100%; height: auto; max-width: none; transition: opacity .7s ease; }
 .ext--top { bottom: calc(100% - 1px); }
 .ext--bottom { top: calc(100% - 1px); }
-body:not([data-state="sealed"]) .ext { opacity: 0; }
+body[data-state="playing"] .ext, body[data-state="open"] .ext { opacity: 0; }
 .stage__zoom {
   position: absolute; inset: 0;
   transform-origin: 50% 74%;
@@ -119,13 +119,24 @@ body[data-state="open"] .stage__zoom {
 .plate { opacity: 0; transition: opacity .8s ease; }
 body[data-state="open"] .plate { opacity: 1; }
 
-/* taller than the film: its top and bottom edges melt into the backdrop while it plays */
+/* Taller than the film: while it plays, soft caps of the film's own colour (paper first, then sky)
+   cover its top and bottom edges. Nothing is masked or filtered on the video itself. */
+.cap { display: none; }
 @media (max-aspect-ratio: 3/5) {
-  body[data-state="playing"] .stage__zoom {
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 10%, #000 92%, transparent 100%);
-            mask-image: linear-gradient(to bottom, transparent 0, #000 10%, #000 92%, transparent 100%);
-  }
+  .cap { display: block; position: absolute; left: 0; right: 0; height: 90vh; pointer-events: none; opacity: 0; transition: opacity .7s ease; }
+  .cap::before, .cap::after { content: ""; position: absolute; inset: 0; }
+  .cap::after { opacity: 0; transition: opacity 1.8s ease 2.4s; }
+  .cap--top { bottom: 88%; }
+  .cap--top::before { background: linear-gradient(to bottom, #c8bab6 0, #c8bab6 calc(100% - 20vw), rgba(200, 186, 182, 0) 100%); }
+  .cap--top::after { background: linear-gradient(to bottom, #8f8f93 0, #94939a calc(100% - 20vw), rgba(148, 147, 154, 0) 100%); }
+  .cap--bottom { top: 90%; }
+  .cap--bottom::before { background: linear-gradient(to top, #a99c97 0, #a99c97 calc(100% - 17vw), rgba(169, 156, 151, 0) 100%); }
+  .cap--bottom::after { background: linear-gradient(to top, #bbb0ab 0, #bbb0ab calc(100% - 17vw), rgba(187, 176, 171, 0) 100%); }
+  body[data-state="playing"] .cap--top { opacity: 1; }
+  body[data-state="playing"] .cap::after { opacity: 1; }
+  body[data-state="playing"] .cap--bottom { animation: cap-bottom 8.6s linear forwards; }   /* gone once the film has settled */
 }
+@keyframes cap-bottom { 0% { opacity: 0; } 7% { opacity: 1; } 76% { opacity: 1; } 100% { opacity: 0; } }
 
 /* wider than the film: a lit portrait stage with soft wings */
 @media (min-aspect-ratio: 3/5) {
@@ -181,7 +192,10 @@ body[data-state="open"] .plate { opacity: 1; }
   animation: ring 3.4s var(--ease-soft) infinite;
 }
 .seal-ring::after { animation-delay: 1.7s; }
-body:not([data-state="sealed"]) .seal-ring { display: none; }
+body[data-state="playing"] .seal-ring, body[data-state="open"] .seal-ring { display: none; }
+/* tapped, film on its way: the ring quickens so the guest sees something is happening */
+body[data-state="opening"] .seal-ring::before, body[data-state="opening"] .seal-ring::after { animation-duration: 1.3s; }
+body[data-state="opening"] .seal-ring::after { animation-delay: .65s; }
 @keyframes ring {
   0% { transform: scale(.97); opacity: 0; }
   16% { opacity: .85; }
@@ -228,9 +242,9 @@ body:not([data-state="sealed"]) .seal-ring { display: none; }
 }
 .skip:active { transform: scale(.97); }
 
-body[data-state="playing"] .gate__hint { opacity: 0; pointer-events: none; }
-body[data-state="playing"] .gate__open { pointer-events: none; }
-body[data-state="playing"] .skip { opacity: 1; visibility: visible; }
+body[data-state="opening"] .gate__hint, body[data-state="playing"] .gate__hint { opacity: 0; pointer-events: none; }
+body[data-state="opening"] .gate__open, body[data-state="playing"] .gate__open { pointer-events: none; }
+body[data-state="opening"] .skip, body[data-state="playing"] .skip { opacity: 1; visibility: visible; }
 body[data-state="open"] .gate { display: none; }
 
 /* ───────────────────────── Fixed controls ───────────────────────── */
@@ -242,7 +256,7 @@ body[data-state="open"] .gate { display: none; }
   right: calc((100vw - var(--col)) / 2 + 14px);
   transition: opacity .6s ease, visibility 0s linear 0s;
 }
-body[data-state="playing"] .lang { opacity: 0; visibility: hidden; transition: opacity .4s ease, visibility 0s linear .4s; }
+body[data-state="opening"] .lang, body[data-state="playing"] .lang { opacity: 0; visibility: hidden; transition: opacity .4s ease, visibility 0s linear .4s; }
 .lang__btn {
   position: relative;
   display: flex; align-items: center; gap: 8px;

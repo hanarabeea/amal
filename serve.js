@@ -1,7 +1,16 @@
 // Tiny static server for previewing the invitation locally:  node serve.js
 // (Supports byte ranges, which browsers need to play the film.)
 const http = require("http"), fs = require("fs"), path = require("path");
-const root = __dirname, port = Number(process.env.PORT) || 4173;
+const arg = (name) => { const hit = process.argv.find((x) => x.startsWith("--" + name + "=")); return hit ? Number(hit.split("=")[1]) : 0; };
+const root = __dirname, port = arg("port") || Number(process.env.PORT) || 4173;
+const kbps = arg("kbps");            // e.g. --kbps=3000 to imitate a phone connection
+function send(stream, res) {
+  if (!kbps) { stream.pipe(res); return; }
+  const perMs = (kbps * 1000) / 8 / 1000;
+  stream.on("data", (chunk) => { stream.pause(); res.write(chunk); setTimeout(() => stream.resume(), chunk.length / perMs); });
+  stream.on("end", () => res.end());
+  res.on("close", () => stream.destroy());
+}
 const types = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".json": "application/json", ".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml",
   ".mp4": "video/mp4", ".mp3": "audio/mpeg", ".ico": "image/x-icon" };
@@ -20,10 +29,10 @@ http.createServer((req, res) => {
       const end = range[2] ? Math.min(Number(range[2]), st.size - 1) : st.size - 1;
       if (start > end || start >= st.size) { res.writeHead(416, { "Content-Range": "bytes */" + st.size }).end(); return; }
       res.writeHead(206, { ...head, "Content-Range": `bytes ${start}-${end}/${st.size}`, "Content-Length": end - start + 1 });
-      fs.createReadStream(file, { start, end }).pipe(res);
+      send(fs.createReadStream(file, { start, end, highWaterMark: 16384 }), res);
     } else {
       res.writeHead(200, { ...head, "Content-Length": st.size });
-      fs.createReadStream(file).pipe(res);
+      send(fs.createReadStream(file, { highWaterMark: 16384 }), res);
     }
   });
 }).listen(port, "127.0.0.1", () => console.log("Invitation running at http://127.0.0.1:" + port));
