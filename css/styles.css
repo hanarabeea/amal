@@ -78,28 +78,32 @@ button { font: inherit; color: inherit; }
 body[data-state="playing"] .backdrop--end, body[data-state="open"] .backdrop--end { opacity: 1; transition-delay: 2.4s; }
 body[data-state="open"] .backdrop--end { transition-delay: 0s; }
 
-/* The film is never cropped: it fits the screen's width on phones (which are taller than the film)
-   and the screen's height on wider screens. */
+/* On phones (taller than the film) the film is a little wider than the screen, so it fills almost
+   all of the visible height while losing only a sliver at each side. On wider screens it fits the height. */
 .stage {
-  position: absolute; bottom: 0; left: 50%;
-  width: min(100vw, calc(var(--lvh) * 0.5921)); aspect-ratio: 1080 / 1824;
+  position: absolute; top: 0; left: 50%;
+  width: min(108vw, calc(var(--lvh) * 0.5921)); aspect-ratio: 1080 / 1824;
   transform: translate3d(-50%, 0, 0);
   will-change: transform;
 }
-/* While sealed the envelope sits with its seal mid-screen (--lift is set in app.js);
-   during the film it settles to the bottom, where the roses belong. */
+/* Where it sits is worked out in app.js from the height the guest can actually see
+   (a phone's browser bars hide part of the screen):
+   sealed: the seal mid-screen · film: centred · afterwards: resting on the bottom edge. */
 .stage__lift {
   position: absolute; inset: 0;
-  transform: translate3d(0, var(--lift, 0px), 0);
+  transform: translate3d(0, var(--y-sealed, 0px), 0);
 }
-body[data-state="playing"] .stage__lift { transform: none; transition: transform 6s var(--ease-in-out) 2.4s; }
-body[data-state="open"] .stage__lift { transform: none; transition: transform 1.4s var(--ease-soft); }
+body[data-state="playing"] .stage__lift { transform: translate3d(0, var(--y-film, 0px), 0); transition: transform 2.4s var(--ease-in-out); }
+body[data-state="open"] .stage__lift { transform: translate3d(0, var(--y-open, 0px), 0); transition: transform 2.2s var(--ease-soft); }
 
 /* more of the same paper above and below the frame, so the envelope fills a tall screen */
 .ext { position: absolute; left: 0; display: block; width: 100%; height: auto; max-width: none; transition: opacity .7s ease; }
 .ext--top { bottom: calc(100% - 1px); }
 .ext--bottom { top: calc(100% - 1px); }
 body[data-state="playing"] .ext, body[data-state="open"] .ext { opacity: 0; }
+/* after the film: more flowerbed below the scene, in case the phone reveals extra screen there */
+.ext.ext--roses { top: calc(100% - 1px); opacity: 0; transition: none; }
+body[data-state="open"] .ext.ext--roses { opacity: 1; }
 .stage__zoom {
   position: absolute; inset: 0;
   transform-origin: 50% 74%;
@@ -119,24 +123,22 @@ body[data-state="open"] .stage__zoom {
 .plate { opacity: 0; transition: opacity .8s ease; }
 body[data-state="open"] .plate { opacity: 1; }
 
-/* Taller than the film: while it plays, soft caps of the film's own colour (paper first, then sky)
-   cover its top and bottom edges. Nothing is masked or filtered on the video itself. */
+/* Clearly taller than the film: while it plays, slim caps of the film's own colour (paper first,
+   then sky) soften its top and bottom edges. Nothing is masked or filtered on the video itself. */
 .cap { display: none; }
-@media (max-aspect-ratio: 3/5) {
-  .cap { display: block; position: absolute; left: 0; right: 0; height: 90vh; pointer-events: none; opacity: 0; transition: opacity .7s ease; }
+@media (max-aspect-ratio: 11/20) {
+  .cap { display: block; position: absolute; left: 0; right: 0; height: 60vh; pointer-events: none; opacity: 0; transition: opacity .7s ease; }
   .cap::before, .cap::after { content: ""; position: absolute; inset: 0; }
   .cap::after { opacity: 0; transition: opacity 1.8s ease 2.4s; }
-  .cap--top { bottom: 88%; }
-  .cap--top::before { background: linear-gradient(to bottom, #c8bab6 0, #c8bab6 calc(100% - 20vw), rgba(200, 186, 182, 0) 100%); }
-  .cap--top::after { background: linear-gradient(to bottom, #8f8f93 0, #94939a calc(100% - 20vw), rgba(148, 147, 154, 0) 100%); }
-  .cap--bottom { top: 90%; }
-  .cap--bottom::before { background: linear-gradient(to top, #a99c97 0, #a99c97 calc(100% - 17vw), rgba(169, 156, 151, 0) 100%); }
-  .cap--bottom::after { background: linear-gradient(to top, #bbb0ab 0, #bbb0ab calc(100% - 17vw), rgba(187, 176, 171, 0) 100%); }
-  body[data-state="playing"] .cap--top { opacity: 1; }
+  .cap--top { bottom: 93%; }
+  .cap--top::before { background: linear-gradient(to bottom, #c8bab6 0, #c8bab6 calc(100% - 12.5vw), rgba(200, 186, 182, 0) 100%); }
+  .cap--top::after { background: linear-gradient(to bottom, #8f8f93 0, #94939a calc(100% - 12.5vw), rgba(148, 147, 154, 0) 100%); }
+  .cap--bottom { top: 93%; }
+  .cap--bottom::before { background: linear-gradient(to top, #a99c97 0, #a99c97 calc(100% - 12.5vw), rgba(169, 156, 151, 0) 100%); }
+  .cap--bottom::after { background: linear-gradient(to top, #bbb0ab 0, #bbb0ab calc(100% - 12.5vw), rgba(187, 176, 171, 0) 100%); }
+  body[data-state="playing"] .cap { opacity: 1; }
   body[data-state="playing"] .cap::after { opacity: 1; }
-  body[data-state="playing"] .cap--bottom { animation: cap-bottom 8.6s linear forwards; }   /* gone once the film has settled */
 }
-@keyframes cap-bottom { 0% { opacity: 0; } 7% { opacity: 1; } 76% { opacity: 1; } 100% { opacity: 0; } }
 
 /* wider than the film: a lit portrait stage with soft wings */
 @media (min-aspect-ratio: 3/5) {

@@ -24,13 +24,22 @@
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   }
 
-  // On screens taller than the film the stage is shorter than the screen. While sealed,
-  // raise it so the seal sits just above the middle of what is visible.
+  // Place the film inside the part of the screen the guest can actually see. On a phone the
+  // browser's bars cover part of the full-height scene, so the visible height is what counts.
   const scene = $("#scene");
+  let visible = window.innerHeight;      // measured while sealed, when the bars are showing
+  let sinkExtra = 0, stageH = 0, seenWidth = window.innerWidth;
   function placeStage() {
-    const gap = Math.max(0, scene.clientHeight - stage.offsetHeight);
-    const top = clamp(Math.round(window.innerHeight * 0.49 - stage.offsetHeight * 0.531), 0, gap);
-    stage.style.setProperty("--lift", (top - gap) + "px");
+    // re-measure while sealed, or when the screen is turned
+    if (state === "sealed" || window.innerWidth !== seenWidth) { visible = window.innerHeight; seenWidth = window.innerWidth; }
+    stageH = stage.offsetHeight;
+    const room = visible - stageH;                       // > 0: bands above and below; < 0: film is taller
+    const lo = Math.min(0, room), hi = Math.max(0, room);
+    const sealedY = clamp(Math.round(visible * 0.49 - stageH * 0.531), lo, hi);   // seal just above mid-screen
+    stage.style.setProperty("--y-sealed", sealedY + "px");
+    stage.style.setProperty("--y-film", Math.round(room / 2) + "px");            // centred while it plays
+    stage.style.setProperty("--y-open", room + "px");                            // then resting on the bottom edge
+    sinkExtra = Math.max(0, scene.clientHeight - visible);                        // what the bars will reveal
   }
 
   // sealed -> opening (tapped, film on its way) -> playing (film is on screen) -> open (the page)
@@ -193,7 +202,7 @@
 
   const m = { vh: window.innerHeight, count: 0, dress: 0 };
   function measure() {
-    if (state === "sealed") placeStage();
+    placeStage();
     m.vh = window.innerHeight;
     m.count = $("#countdown").offsetTop;
     m.dress = $("#dress").offsetTop;
@@ -213,7 +222,10 @@
     }
     const k = clamp(y / (vh * 1.15));
     const sink = k * k * (3 - 2 * k);
-    stage.style.transform = "translate3d(-50%," + (sink * 12).toFixed(2) + "%,0)";
+    // follow the browser bars as they slide away (so no gap opens under the roses), then drift lower
+    const bars = clamp(window.innerHeight - visible, 0, sinkExtra);        // how far the bars have really gone
+    const down = Math.max(Math.min(y, sinkExtra), bars) + sink * 0.12 * stageH;
+    stage.style.transform = "translate3d(-50%," + down.toFixed(1) + "px,0)";
 
     const dusk = clamp((y - (m.count - vh * 1.3)) / (vh * 0.85));
     const night = clamp((y - (m.dress - vh * 1.05)) / (vh * 0.95));
@@ -226,6 +238,7 @@
 
   window.addEventListener("scroll", requestUpdate, { passive: true });
   window.addEventListener("resize", remeasure, { passive: true });
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", requestUpdate, { passive: true });
   window.addEventListener("load", remeasure);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(remeasure);
 
